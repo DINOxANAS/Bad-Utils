@@ -183,3 +183,7 @@ Names: `particles`, `sounds`, `chunk-particles`, `chunk-sound`,
   Running a preset needs that preset's own permission node.
 - A frozen mob unfreezes if its chunk unloads (everyone walks away) —
   otherwise it would be saved with no AI and stay a statue forever.
+
+## License
+
+GPL-3.0-only. See [LICENSE](LICENSE).
