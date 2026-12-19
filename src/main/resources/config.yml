@@ -1,0 +1,173 @@
+# BAD Utils config
+# All text fields (titles, subtitles, action bars, messages, preset names)
+# support MiniMessage, e.g. <gold><bold>Episode Start</bold></gold>
+# <gradient:red:gold>Boss Fight</gradient>  <#ff5500>Custom hex</#ff5500>
+# Legacy & colour codes (&a, &l, ...) also work if the text has no <tags>.
+# Placeholders in preset text/commands: %player% (target) and %executor%,
+# or the MiniMessage tags <player> and <executor>.
+#
+# Every particle and sound can be toggled below, in the settings GUI
+# (/bu -> Effects Settings), or by command, e.g. /bu toggle freeze-sound off
+
+# Permissions: every item needs a permission to use, op by default.
+#   badutils.use.<item>   one item (chunk_remover, freeze_clock, ...)
+#   badutils.use          all items
+#   badutils.preset.<id>  one director preset / its item
+#   badutils.explosion.<id>  one explosion preset / its item
+#   badutils.preset.* / badutils.explosion.*  all presets of that kind
+#   badutils.admin        everything, incl. editing presets + settings
+# So a protagonist can be given ONE preset item + its permission node
+# and nothing else. Editing presets always needs badutils.admin.
+#
+# Item looks: re-skin every item below to match your series. Material,
+# name and lore support MiniMessage. Lore: [] means no lore at all.
+# custom-model-data is for resource packs (0 = none). Changes apply to
+# newly given items after /bu reload. Preset items are customized per
+# preset in the editor instead (item name/lore/glow/model data).
+items:
+  chunk_remover:
+    material: CLOCK
+    name: "<red><bold>Chunk Remover</bold></red>"
+    lore:
+      - "<gray>Erases the land beneath your gaze,"
+      - "<gray>down to the last stone."
+      - ""
+      - "<dark_gray><italic>\"The ground remembers being whole.\"</italic>"
+    custom-model-data: 2001
+    glow: false
+    unbreakable: false
+  chunk_restorer:
+    material: CLOCK
+    name: "<green><bold>Chunk Restorer</bold></green>"
+    lore:
+      - "<gray>Calls back what was erased,"
+      - "<gray>exactly as it stood."
+      - ""
+      - "<dark_gray><italic>\"Nothing is ever truly gone.\"</italic>"
+    custom-model-data: 2004
+    glow: false
+    unbreakable: false
+  freeze_clock:
+    material: CLOCK
+    name: "<aqua><bold>Freeze Clock</bold></aqua>"
+    lore:
+      - "<gray>Stops a single moment,"
+      - "<gray>and whoever is standing in it."
+      - ""
+      - "<dark_gray><italic>\"Time waits for no one. Except you.\"</italic>"
+    custom-model-data: 2002
+    glow: false
+    unbreakable: false
+  director_remote:
+    material: NETHER_STAR
+    name: "<gold><bold>Director Remote</bold></gold>"
+    lore:
+      - "<gray>Every scene, held in one hand."
+      - ""
+      - "<dark_gray><italic>\"Places, everyone.\"</italic>"
+    custom-model-data: 2003
+    glow: false
+    unbreakable: false
+  explosion_remote:
+    material: TNT
+    name: "<red><bold>Explosion Remote</bold></red>"
+    lore:
+      - "<gray>Thunder, on command."
+      - ""
+      - "<dark_gray><italic>\"Handle with intent.\"</italic>"
+    custom-model-data: 2005
+    glow: false
+    unbreakable: false
+  mob_controller:
+    material: LEAD
+    name: "<yellow><bold>Mob Controller</bold></yellow>"
+    lore:
+      - "<gray>Beasts follow where this leads."
+      - ""
+      - "<dark_gray><italic>\"They were never wild. Just waiting.\"</italic>"
+    custom-model-data: 2006
+    glow: false
+    unbreakable: false
+
+# Master switches. Turning one off silences/hides that kind of effect
+# everywhere, whatever the per-feature toggles below say.
+effects:
+  particles: true
+  sounds: true
+
+chunk-remover:
+  # Delete bedrock too, leaving a void hole.
+  delete-bedrock: true
+  # Remove mobs / dropped items / XP orbs inside the deleted chunk.
+  # Players are never removed.
+  clear-entities: true
+  # Materials that survive deletion, e.g. [BARRIER, COMMAND_BLOCK]
+  protected-materials: []
+  # 0 = delete the whole chunk instantly. Higher = delete that many
+  # 16-block columns per tick, so the chunk visibly sweeps away.
+  columns-per-tick: 0
+  particles: true
+  sound: true
+  cooldown-seconds: 0
+
+freeze-clock:
+  # How far away you can freeze someone by aiming at them.
+  range: 50
+  particles: true
+  sound: true
+  # Frozen players take no fall damage for a few seconds after unfreezing.
+  safe-unfreeze: true
+
+director:
+  title-fade-in-ticks: 10
+  title-stay-ticks: 60
+  title-fade-out-ticks: 20
+  # How long preset weather lasts.
+  weather-duration-seconds: 300
+  # Apply preset time/weather to: executor-world or all-worlds
+  apply-time-weather-to: executor-world
+  # Preset lightning: false = visual only, true = real damaging lightning.
+  lightning-damages: false
+  # Particles spawned per target when a preset has particles set.
+  particle-count: 40
+  # Master toggles for preset sounds / particles.
+  preset-sounds: true
+  preset-particles: true
+
+gui:
+  click-sounds: true
+
+chunk-undo:
+  # Snapshot every chunk before the Chunk Remover deletes it, so the
+  # Chunk Restorer can bring it back exactly (builds, chests, signs...).
+  enabled: true
+  # How many deleted chunks to keep. Oldest snapshots are deleted.
+  max-snapshots: 10
+  # Also snapshot/restore mobs and dropped items inside the chunk.
+  restore-entities: true
+
+explosion:
+  # How far the Explosion Remote can aim.
+  range: 100
+  particles: true
+  sound: true
+  cooldown-seconds: 0
+  # Chance a manually-exploded block drops its items (0.0 - 1.0).
+  block-drop-chance: 0.3
+
+mob-controller:
+  # How far away you can select a mob by aiming at it.
+  range: 50
+  particles: true
+  sound: true
+  # Controlled mobs glow so you can see which ones are yours.
+  # Toggle in the Mob Controller GUI, settings GUI or /bu toggle mob-glow.
+  glow-controlled: true
+  # Glow outline colour: WHITE, YELLOW, GOLD, RED, DARK_RED, GREEN,
+  # DARK_GREEN, AQUA, DARK_AQUA, BLUE, DARK_BLUE, LIGHT_PURPLE,
+  # DARK_PURPLE, GRAY, DARK_GRAY, BLACK
+  glow-color: WHITE
+  follow-speed: 1.2
+  # Damage per hit when controlled mobs attack (passive mobs included).
+  attack-damage: 4.0
+

@@ -1,0 +1,56 @@
+# BAD Utils director presets.
+# You normally edit these in-game: right-click the Director Remote,
+# shift+left-click a preset to edit it. This file is just where they save.
+# Every field is optional except name - a preset only needs ONE action set.
+# Text supports MiniMessage: <gold><bold>Text</bold></gold>, <gradient:red:gold>Text</gradient>
+presets:
+  episode-start:
+    name: "<gold><bold>Episode Start</bold></gold>"
+    icon: NETHER_STAR
+    title: "<gradient:gold:yellow><bold>EPISODE START</bold></gradient>"
+    subtitle: "<gray>Good luck, <player>!"
+    sound: entity.player.levelup
+    sound-volume: 1.0
+    sound-pitch: 1.0
+    time: 1000
+    weather: clear
+  boss-fight:
+    name: "<red><bold>Boss Fight</bold></red>"
+    icon: WITHER_SKELETON_SKULL
+    title: "<dark_red><bold>⚠ BOSS FIGHT ⚠</bold></dark_red>"
+    subtitle: "<red>Survive."
+    actionbar: "<dark_red>The boss has arrived..."
+    sound: entity.warden.roar
+    sound-volume: 1.0
+    sound-pitch: 0.8
+    time: 13000
+    weather: thunder
+    lightning: true
+    effects:
+      - type: strength
+        seconds: 60
+        amplifier: 0
+      - type: resistance
+        seconds: 60
+        amplifier: 0
+  dramatic-pause:
+    name: "<aqua>Dramatic Pause</aqua>"
+    icon: BELL
+    actionbar: "<aqua><italic>...silence...</italic></aqua>"
+    sound: block.bell.use
+    sound-volume: 1.0
+    sound-pitch: 0.7
+  victory:
+    name: "<yellow><bold>Victory</bold></yellow>"
+    icon: TOTEM_OF_UNDYING
+    title: "<gradient:yellow:gold><bold>VICTORY!</bold></gradient>"
+    subtitle: "<green>GG <player>"
+    sound: ui.toast.challenge_complete
+    sound-volume: 1.0
+    sound-pitch: 1.0
+    time: 1000
+    weather: clear
+    heal: true
+    feed: true
+    clear-effects: true
+    particles: HAPPY_VILLAGER

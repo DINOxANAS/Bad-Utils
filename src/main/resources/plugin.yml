@@ -1,0 +1,48 @@
+name: BADUtils
+version: Beta 0.1
+main: me.anas.badutils.BadUtilsPlugin
+api-version: '1.20'
+author: DINOxANAS
+description: Recording tools for scripted videos - chunk remover/restorer, freeze clock, director presets, explosion presets and a mob controller.
+
+commands:
+  badutils:
+    description: BAD Utils main command
+    usage: /badutils [give|items|presets|list|settings|toggle|undo|reload|unfreezeall|frozen]
+    aliases: [bu, badutil]
+
+permissions:
+  badutils.admin:
+    description: Everything - give items, edit/create/delete presets, settings, reload
+    default: op
+  badutils.use:
+    description: Use all BAD Utils items
+    default: op
+  badutils.use.chunk_remover:
+    description: Use the Chunk Remover
+    default: op
+  badutils.use.chunk_restorer:
+    description: Use the Chunk Restorer
+    default: op
+  badutils.use.freeze_clock:
+    description: Use the Freeze Clock
+    default: op
+  badutils.use.director_remote:
+    description: Use the Director Remote (running presets still needs each preset's own permission)
+    default: op
+  badutils.use.explosion_remote:
+    description: Use the Explosion Remote (firing still needs each preset's own permission)
+    default: op
+  badutils.use.mob_controller:
+    description: Use the Mob Controller
+    default: op
+  badutils.preset.*:
+    description: Use all director presets and their items
+    default: op
+  badutils.explosion.*:
+    description: Use all explosion presets and their items
+    default: op
+  # Each preset also gets its own node, registered when it loads:
+  #   badutils.preset.<preset-id>     (director presets)
+  #   badutils.explosion.<preset-id>  (explosion presets)
+  # or a custom node set in the preset editor. All op by default.

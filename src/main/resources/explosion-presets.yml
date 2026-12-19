@@ -1,0 +1,49 @@
+# BAD Utils explosion presets.
+# Edit these in-game: right-click the Explosion Remote, shift+left-click
+# a preset to edit it. This file is just where they save.
+# Text supports MiniMessage: <red><bold>Text</bold></red>
+presets:
+  small-boom:
+    name: "<yellow>Small Boom</yellow>"
+    icon: FIRE_CHARGE
+    radius: 2.0
+    block-damage: false
+    fire: false
+    entity-damage: true
+    knockback: true
+    particles: true
+    sound: true
+    fuse-seconds: 0
+  tnt-blast:
+    name: "<red><bold>TNT Blast</bold></red>"
+    icon: TNT
+    radius: 4.0
+    block-damage: true
+    fire: false
+    entity-damage: true
+    knockback: true
+    particles: true
+    sound: true
+    fuse-seconds: 0
+  demolition:
+    name: "<gold><bold>Demolition</bold></gold>"
+    icon: TNT_MINECART
+    radius: 10.0
+    block-damage: true
+    fire: true
+    entity-damage: true
+    knockback: true
+    particles: true
+    sound: true
+    fuse-seconds: 3
+  nuke:
+    name: "<dark_red><bold>☢ NUKE ☢</bold></dark_red>"
+    icon: END_CRYSTAL
+    radius: 20.0
+    block-damage: true
+    fire: true
+    entity-damage: true
+    knockback: true
+    particles: true
+    sound: true
+    fuse-seconds: 5
