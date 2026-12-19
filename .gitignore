@@ -1,3 +1,4 @@
 target/
 testserver/
 *.jar
+docs/
