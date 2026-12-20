@@ -15,6 +15,11 @@
 #   badutils.preset.<id>  one director preset / its item
 #   badutils.explosion.<id>  one explosion preset / its item
 #   badutils.preset.* / badutils.explosion.*  all presets of that kind
+#   badutils.scene.<id>   one scene / its item (badutils.scene.* = all)
+#   badutils.action.*     finer action nodes (freeze radius/everyone,
+#                         chunk settings, explosion undo, scene run,
+#                         mob groups/formations/poses)
+#   badutils.command.*    single /bu subcommands (give, reload, ...)
 #   badutils.admin        everything, incl. editing presets + settings
 # So a protagonist can be given ONE preset item + its permission node
 # and nothing else. Editing presets always needs badutils.admin.
@@ -78,6 +83,17 @@ items:
     custom-model-data: 2005
     glow: false
     unbreakable: false
+  explosion_restorer:
+    material: CLOCK
+    name: "<gold><bold>Explosion Restorer</bold></gold>"
+    lore:
+      - "<gray>Unmakes the last thunder,"
+      - "<gray>stone by stone."
+      - ""
+      - "<dark_gray><italic>\"The scene, as it was.\"</italic>"
+    custom-model-data: 2007
+    glow: false
+    unbreakable: false
   mob_controller:
     material: LEAD
     name: "<yellow><bold>Mob Controller</bold></yellow>"
@@ -128,6 +144,15 @@ director:
   apply-time-weather-to: executor-world
   # Preset lightning: false = visual only, true = real damaging lightning.
   lightning-damages: false
+  # SECURITY: preset console commands run as console, so by default the
+  # player triggering the preset must personally hold each command's own
+  # permission node, or that command is skipped (other actions still run).
+  # Unknown commands / commands with no permission node are denied for
+  # non-op, non-admin executors. Giving someone a preset item therefore
+  # does NOT grant the commands inside it - grant the command's own
+  # permission node if you want it to fire for them. Set false to restore
+  # the old "preset item = its commands" behavior.
+  require-command-permission: true
   # Particles spawned per target when a preset has particles set.
   particle-count: 40
   # Master toggles for preset sounds / particles.
@@ -154,6 +179,19 @@ explosion:
   cooldown-seconds: 0
   # Chance a manually-exploded block drops its items (0.0 - 1.0).
   block-drop-chance: 0.3
+  # Manual explosions with radius over 8 destroy blocks in batches of
+  # this many per tick, so big blasts don't freeze the server.
+  blocks-per-tick: 4000
+  # Cap on item entities one manual explosion can spawn as drops.
+  max-drops: 256
+
+explosion-undo:
+  # Snapshot the blast area before every block-damaging explosion, so
+  # the Explosion Restorer can reset the scene exactly. If a snapshot
+  # fails, the explosion is cancelled rather than un-undoable.
+  enabled: true
+  max-snapshots: 10
+  restore-entities: true
 
 mob-controller:
   # How far away you can select a mob by aiming at it.
@@ -171,3 +209,11 @@ mob-controller:
   # Damage per hit when controlled mobs attack (passive mobs included).
   attack-damage: 4.0
 
+
+freeze:
+  # Default timed-freeze length in seconds (0 = permanent until manually
+  # unfrozen). Cycle per player in the frozen-list GUI: 0/5/10/30/60.
+  default-duration-seconds: 0
+  # Default radius for "Freeze Radius" in the frozen-list GUI.
+  # Cycle per player there: 5/10/20/50.
+  radius: 10

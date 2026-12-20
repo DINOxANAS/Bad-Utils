@@ -18,6 +18,8 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -44,6 +46,7 @@ public class ChunkUndoManager {
     private final File historyFile;
     private final List<Entry> history = new ArrayList<>(); // newest first
     private final Map<String, List<Structure>> inMemory = new HashMap<>();
+    private final Set<String> savedToDisk = new HashSet<>();
 
     public ChunkUndoManager(BadUtilsPlugin plugin) {
         this.plugin = plugin;
@@ -96,6 +99,7 @@ public class ChunkUndoManager {
             prune();
             saveHistory();
             saveToDisk(entry, sections);
+            evictOlderThanLatest();
             return entry;
         } catch (Exception ex) {
             plugin.getLogger().warning("Chunk snapshot failed, undo unavailable for this chunk: "
@@ -165,6 +169,7 @@ public class ChunkUndoManager {
     private void remove(Entry entry) {
         history.remove(entry);
         inMemory.remove(entry.id);
+        savedToDisk.remove(entry.id);
         saveHistory();
         File dir = new File(folder, entry.id);
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> deleteFolder(dir));
@@ -176,9 +181,20 @@ public class ChunkUndoManager {
             Entry oldest = history.get(history.size() - 1);
             history.remove(oldest);
             inMemory.remove(oldest.id);
+            savedToDisk.remove(oldest.id);
             File dir = new File(folder, oldest.id);
             Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> deleteFolder(dir));
         }
+    }
+
+    // RAM policy: only the latest snapshot's Structures stay cached;
+    // older ones load from disk on restore. A snapshot is only evicted
+    // once its async disk save has finished, so a restore right after
+    // deletion never hits missing files.
+    private void evictOlderThanLatest() {
+        Entry latest = latest();
+        inMemory.keySet().removeIf(id -> !id.equals(latest == null ? "" : latest.id)
+                && savedToDisk.contains(id));
     }
 
     private void saveToDisk(Entry entry, List<Structure> sections) {
@@ -190,6 +206,10 @@ public class ChunkUndoManager {
                 for (int i = 0; i < sections.size(); i++) {
                     manager.saveStructure(new File(dir, "section-" + i + ".nbt"), sections.get(i));
                 }
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    savedToDisk.add(entry.id);
+                    evictOlderThanLatest();
+                });
             } catch (IOException ex) {
                 plugin.getLogger().warning("Could not save chunk snapshot to disk: "
                         + ex.getMessage());
@@ -276,6 +296,7 @@ public class ChunkUndoManager {
             e.deletedBy = s.getString("deleted-by", "");
             e.blockCount = s.getInt("blocks", -1);
             history.add(e);
+            savedToDisk.add(id); // loaded from disk, so it is on disk
         }
         history.sort(Comparator.comparingLong((Entry e) -> e.timeMillis).reversed());
     }

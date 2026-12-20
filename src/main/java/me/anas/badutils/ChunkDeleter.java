@@ -42,7 +42,14 @@ public class ChunkDeleter {
         }
 
         // Snapshot first, so the Chunk Restorer can undo this exactly.
+        // If undo is on but the snapshot failed, abort: deleting without a
+        // way back is worse than not deleting.
         ChunkUndoManager.Entry snapshot = plugin.chunkUndo().snapshot(player, world, chunkX, chunkZ);
+        if (plugin.chunkUndo().enabled() && snapshot == null) {
+            TextUtil.actionBar(player, "<red>Chunk NOT deleted - undo snapshot failed. "
+                    + "<gray>Check console, or disable chunk-undo in config to force it.");
+            return;
+        }
 
         if (plugin.getConfig().getBoolean("chunk-remover.clear-entities", true)) {
             for (Entity entity : world.getChunkAt(chunkX, chunkZ).getEntities()) {
@@ -56,7 +63,7 @@ public class ChunkDeleter {
         if (columnsPerTick <= 0) {
             int removed = deleteColumns(world, minX, minZ, 0, 16, protectedMaterials);
             plugin.chunkUndo().setBlockCount(snapshot, removed);
-            finish(player, clicked, chunkX, chunkZ, removed);
+            finish(player, clicked, chunkX, chunkZ, removed, snapshot);
         } else {
             // Sweep the chunk away a few columns per tick.
             int[] state = {0, 0}; // next column index, blocks removed
@@ -69,7 +76,7 @@ public class ChunkDeleter {
                 if (to >= 16) {
                     task[0].cancel();
                     plugin.chunkUndo().setBlockCount(snapshot, state[1]);
-                    finish(player, clicked, chunkX, chunkZ, state[1]);
+                    finish(player, clicked, chunkX, chunkZ, state[1], snapshot);
                 }
             }, 0L, 1L);
         }
@@ -99,7 +106,8 @@ public class ChunkDeleter {
         return removed;
     }
 
-    private void finish(Player player, Block clicked, int chunkX, int chunkZ, int removed) {
+    private void finish(Player player, Block clicked, int chunkX, int chunkZ, int removed,
+                        ChunkUndoManager.Entry snapshot) {
         Location loc = clicked.getLocation().add(0.5, 0.5, 0.5);
         if (plugin.chunkParticles()) {
             Particle particle = PresetManager.resolveParticle("EXPLOSION");
@@ -112,7 +120,7 @@ public class ChunkDeleter {
         }
         TextUtil.actionBar(player, "<red>Chunk deleted <gray>(" + chunkX + ", " + chunkZ
                 + ") - <white>" + removed + "</white> blocks removed."
-                + (plugin.chunkUndo().enabled()
+                + (snapshot != null
                         ? " <gray>Chunk Restorer can undo it." : ""));
     }
 

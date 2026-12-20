@@ -26,8 +26,17 @@ public class BadUtilsCommand implements CommandExecutor, TabCompleter {
             help(sender);
             return true;
         }
-        if (!sender.hasPermission("badutils.admin")) {
-            TextUtil.msg(sender, "<red>You need the badutils.admin permission (op by default).");
+        // Admin does everything; specific subcommands can also be
+        // granted alone via badutils.command.<subcommand> (op default).
+        String sub = args.length == 0 ? "" : args[0].toLowerCase();
+        boolean nodeAllowed = switch (sub) {
+            case "give", "reload", "toggle", "undo", "undo-explosion", "list", "frozen" ->
+                    sender.hasPermission("badutils.command." + sub);
+            default -> false;
+        };
+        if (!sender.hasPermission("badutils.admin") && !nodeAllowed) {
+            TextUtil.msg(sender, "<red>You need the badutils.admin permission (op by default)"
+                    + (sub.isEmpty() ? "." : ", or badutils.command." + sub + "."));
             return true;
         }
         if (args.length == 0) {
@@ -68,6 +77,24 @@ public class BadUtilsCommand implements CommandExecutor, TabCompleter {
                     TextUtil.msg(sender, "<red>Only players can undo chunks.");
                 }
             }
+            case "undo-explosion" -> {
+                if (sender instanceof Player player) {
+                    if (args.length > 1 && args[1].equalsIgnoreCase("list")) {
+                        plugin.gui().openExplosionUndoHistory(player);
+                    } else {
+                        plugin.explosionUndo().restoreLatest(player);
+                    }
+                } else {
+                    TextUtil.msg(sender, "<red>Only players can undo explosions.");
+                }
+            }
+            case "scenes" -> {
+                if (sender instanceof Player player) {
+                    plugin.gui().openSceneList(player);
+                } else {
+                    TextUtil.msg(sender, "<red>Only players can open the scene GUI.");
+                }
+            }
             case "presets" -> {
                 if (sender instanceof Player player) {
                     plugin.gui().openPresetList(player, 0);
@@ -76,6 +103,20 @@ public class BadUtilsCommand implements CommandExecutor, TabCompleter {
                 }
             }
             case "list" -> {
+                if (args.length > 1 && args[1].equalsIgnoreCase("scenes")) {
+                    List<Scene> scenes = plugin.scenes().all();
+                    if (scenes.isEmpty()) {
+                        TextUtil.msg(sender, "<gray>No scenes yet.");
+                    } else {
+                        TextUtil.msg(sender, "<gold>Scenes (" + scenes.size() + "):");
+                        for (Scene scene : scenes) {
+                            TextUtil.msg(sender, "<gray>- <white>" + scene.id
+                                    + "</white> <dark_gray>(" + TextUtil.plain(scene.name)
+                                    + ", " + scene.steps.size() + " step(s))");
+                        }
+                    }
+                    return true;
+                }
                 List<Preset> all = plugin.presets().all();
                 if (all.isEmpty()) {
                     TextUtil.msg(sender, "<gray>No presets yet.");
@@ -115,7 +156,7 @@ public class BadUtilsCommand implements CommandExecutor, TabCompleter {
         if (args.length < 3) {
             TextUtil.msg(sender, "<red>Usage: /badutils give [player] "
                     + "[chunk_remover|chunk_restorer|freeze_clock|director_remote|"
-                    + "explosion_remote|mob_controller|preset] [preset-id]");
+                    + "explosion_remote|explosion_restorer|mob_controller|preset|scene] [id]");
             return;
         }
         Player target = Bukkit.getPlayerExact(args[1]);
@@ -130,6 +171,20 @@ public class BadUtilsCommand implements CommandExecutor, TabCompleter {
             case Items.DIRECTOR_REMOTE -> plugin.items().directorRemote();
             case Items.EXPLOSION_REMOTE -> plugin.items().explosionRemote();
             case Items.MOB_CONTROLLER -> plugin.items().mobController();
+            case Items.EXPLOSION_RESTORER -> plugin.items().explosionRestorer();
+            case Items.SCENE -> {
+                if (args.length < 4) {
+                    TextUtil.msg(sender, "<red>Usage: /badutils give [player] scene <scene-id>");
+                    yield null;
+                }
+                Scene scene = plugin.scenes().get(args[3]);
+                if (scene == null) {
+                    TextUtil.msg(sender, "<red>No scene with id: " + args[3]
+                            + " <gray>(see /badutils list scenes)");
+                    yield null;
+                }
+                yield plugin.items().sceneItem(scene);
+            }
             case Items.PRESET -> {
                 if (args.length < 4) {
                     TextUtil.msg(sender, "<red>Usage: /badutils give [player] preset <preset-id>");
@@ -216,6 +271,14 @@ public class BadUtilsCommand implements CommandExecutor, TabCompleter {
                 + "<gray>- right-click mobs to control them");
         TextUtil.msg(sender, "<white>/bu undo</white> <gray>- restore last deleted chunk "
                 + "(/bu undo list for history GUI)");
+        TextUtil.msg(sender, "<white>/bu undo-explosion</white> <gray>- undo last explosion "
+                + "(/bu undo-explosion list for history GUI)");
+        TextUtil.msg(sender, "<white>/badutils give [player] explosion_restorer</white> "
+                + "<gray>- right-click to undo the last explosion");
+        TextUtil.msg(sender, "<white>/bu scenes</white> <gray>- scene sequences GUI "
+                + "(also Director Remote -> Scenes)");
+        TextUtil.msg(sender, "<white>/badutils give [player] scene [id]</white> "
+                + "<gray>- a scene as a right-click item");
         TextUtil.msg(sender, "<white>/badutils give [player] preset [id]</white> "
                 + "<gray>- a preset as a right-click item");
         TextUtil.msg(sender, "<white>/badutils presets</white> <gray>- open the preset GUI");
@@ -230,8 +293,8 @@ public class BadUtilsCommand implements CommandExecutor, TabCompleter {
                                       String alias, String[] args) {
         List<String> out = new ArrayList<>();
         if (args.length == 1) {
-            for (String sub : List.of("give", "items", "presets", "list", "settings", "toggle",
-                    "undo", "reload", "unfreezeall", "frozen", "help")) {
+            for (String sub : List.of("give", "items", "presets", "scenes", "list", "settings",
+                    "toggle", "undo", "undo-explosion", "reload", "unfreezeall", "frozen", "help")) {
                 if (sub.startsWith(args[0].toLowerCase())) out.add(sub);
             }
         } else if (args.length == 2 && args[0].equalsIgnoreCase("toggle")) {
@@ -251,7 +314,7 @@ public class BadUtilsCommand implements CommandExecutor, TabCompleter {
         } else if (args.length == 3 && args[0].equalsIgnoreCase("give")) {
             for (String item : List.of(Items.CHUNK_REMOVER, Items.CHUNK_RESTORER,
                     Items.FREEZE_CLOCK, Items.DIRECTOR_REMOTE, Items.EXPLOSION_REMOTE,
-                    Items.MOB_CONTROLLER, Items.PRESET)) {
+                    Items.EXPLOSION_RESTORER, Items.MOB_CONTROLLER, Items.PRESET, Items.SCENE)) {
                 if (item.startsWith(args[2].toLowerCase())) out.add(item);
             }
         } else if (args.length == 4 && args[0].equalsIgnoreCase("give")
@@ -259,6 +322,14 @@ public class BadUtilsCommand implements CommandExecutor, TabCompleter {
             for (Preset preset : plugin.presets().all()) {
                 if (preset.id.startsWith(args[3].toLowerCase())) out.add(preset.id);
             }
+        } else if (args.length == 4 && args[0].equalsIgnoreCase("give")
+                && args[2].equalsIgnoreCase(Items.SCENE)) {
+            for (Scene scene : plugin.scenes().all()) {
+                if (scene.id.startsWith(args[3].toLowerCase())) out.add(scene.id);
+            }
+        } else if (args.length == 2 && (args[0].equalsIgnoreCase("undo")
+                || args[0].equalsIgnoreCase("undo-explosion"))) {
+            if ("list".startsWith(args[1].toLowerCase())) out.add("list");
         }
         return out;
     }

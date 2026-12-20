@@ -1,5 +1,5 @@
 name: BADUtils
-version: Beta 0.1
+version: Beta 0.2
 main: me.anas.badutils.BadUtilsPlugin
 api-version: '1.20'
 author: DINOxANAS
@@ -8,7 +8,7 @@ description: Recording tools for scripted videos - chunk remover/restorer, freez
 commands:
   badutils:
     description: BAD Utils main command
-    usage: /badutils [give|items|presets|list|settings|toggle|undo|reload|unfreezeall|frozen]
+    usage: /badutils [give|items|presets|scenes|list|settings|toggle|undo|undo-explosion|reload|unfreezeall|frozen]
     aliases: [bu, badutil]
 
 permissions:
@@ -36,13 +36,67 @@ permissions:
   badutils.use.mob_controller:
     description: Use the Mob Controller
     default: op
+  badutils.use.explosion_restorer:
+    description: Use the Explosion Restorer
+    default: op
+  badutils.scene.*:
+    description: Run all scenes and their items
+    default: op
+  # Finer action nodes, checked in addition to item/preset nodes.
+  badutils.action.freeze.radius:
+    description: Freeze by radius from the frozen-list GUI
+    default: op
+  badutils.action.freeze.everyone:
+    description: Freeze everyone except me from the frozen-list GUI
+    default: op
+  badutils.action.chunk.settings:
+    description: Open Chunk Remover settings GUI
+    default: op
+  badutils.action.explosion.undo:
+    description: Undo explosions (item, GUI and command)
+    default: op
+  badutils.action.scene.run:
+    description: Run scenes (in addition to each scene's own node)
+    default: op
+  badutils.action.mob.groups:
+    description: Use mob controller groups
+    default: op
+  badutils.action.mob.formations:
+    description: Save/recall mob formations
+    default: op
+  badutils.action.mob.poses:
+    description: Use mob poses
+    default: op
+  # Single-subcommand alternatives to badutils.admin.
+  badutils.command.give:
+    description: /bu give
+    default: op
+  badutils.command.reload:
+    description: /bu reload
+    default: op
+  badutils.command.toggle:
+    description: /bu toggle
+    default: op
+  badutils.command.undo:
+    description: /bu undo
+    default: op
+  badutils.command.undo-explosion:
+    description: /bu undo-explosion
+    default: op
+  badutils.command.list:
+    description: /bu list
+    default: op
+  badutils.command.frozen:
+    description: /bu frozen
+    default: op
   badutils.preset.*:
     description: Use all director presets and their items
     default: op
   badutils.explosion.*:
     description: Use all explosion presets and their items
     default: op
-  # Each preset also gets its own node, registered when it loads:
+  # Each preset/scene also gets its own node, registered when it loads:
   #   badutils.preset.<preset-id>     (director presets)
   #   badutils.explosion.<preset-id>  (explosion presets)
+  #   badutils.scene.<scene-id>       (scenes)
   # or a custom node set in the preset editor. All op by default.

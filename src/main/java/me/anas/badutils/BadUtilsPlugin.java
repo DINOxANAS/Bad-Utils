@@ -15,6 +15,8 @@ public class BadUtilsPlugin extends JavaPlugin {
     private ChunkDeleter chunkDeleter;
     private ChunkUndoManager chunkUndo;
     private ExplosionManager explosions;
+    private ExplosionUndoManager explosionUndo;
+    private SceneManager scenes;
     private MobControlManager mobControl;
 
     @Override
@@ -31,20 +33,23 @@ public class BadUtilsPlugin extends JavaPlugin {
         chunkUndo = new ChunkUndoManager(this);
         explosions = new ExplosionManager(this);
         explosions.load();
+        explosionUndo = new ExplosionUndoManager(this);
+        scenes = new SceneManager(this);
+        scenes.load();
         mobControl = new MobControlManager(this);
 
         getServer().getPluginManager().registerEvents(new ItemListener(this), this);
         getServer().getPluginManager().registerEvents(freeze, this);
-        getServer().getPluginManager().registerEvents(gui, this);
         getServer().getPluginManager().registerEvents(chatInput, this);
         getServer().getPluginManager().registerEvents(mobControl, this);
+        getServer().getPluginManager().registerEvents(explosions, this);
 
         BadUtilsCommand command = new BadUtilsCommand(this);
         getCommand("badutils").setExecutor(command);
         getCommand("badutils").setTabCompleter(command);
 
         getLogger().info("BAD Utils enabled - Chunk Remover/Restorer, Freeze Clock, "
-                + "Director Remote, Explosion Remote, Mob Controller.");
+                + "Director Remote + Scenes, Explosion Remote/Restorer, Mob Controller.");
     }
 
     @Override
@@ -139,6 +144,18 @@ public class BadUtilsPlugin extends JavaPlugin {
                 || player.hasPermission(preset.permissionNode());
     }
 
+    public boolean canUseScene(Player player, Scene scene) {
+        return isAdmin(player)
+                || player.hasPermission("badutils.scene.*")
+                || player.hasPermission(scene.permissionNode());
+    }
+
+    // Finer optional action nodes (badutils.action.*), all op by
+    // default, checked in addition to item/preset nodes.
+    public boolean canAction(Player player, String node) {
+        return isAdmin(player) || player.hasPermission(node);
+    }
+
     public void registerPermission(String node, String description) {
         if (getServer().getPluginManager().getPermission(node) == null) {
             getServer().getPluginManager().addPermission(
@@ -150,6 +167,7 @@ public class BadUtilsPlugin extends JavaPlugin {
         reloadConfig();
         presets.load();
         explosions.load();
+        scenes.load();
         if (mobControl != null) {
             mobControl.refreshGlow();
         }
@@ -189,6 +207,14 @@ public class BadUtilsPlugin extends JavaPlugin {
 
     public MobControlManager mobControl() {
         return mobControl;
+    }
+
+    public ExplosionUndoManager explosionUndo() {
+        return explosionUndo;
+    }
+
+    public SceneManager scenes() {
+        return scenes;
     }
 
 }

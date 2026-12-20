@@ -26,6 +26,8 @@ public class Items {
     public static final String EXPLOSION_REMOTE = "explosion_remote";
     public static final String EXPLOSION_PRESET = "explosion_preset";
     public static final String MOB_CONTROLLER = "mob_controller";
+    public static final String EXPLOSION_RESTORER = "explosion_restorer";
+    public static final String SCENE = "scene";
 
     private final BadUtilsPlugin plugin;
     private final NamespacedKey itemKey;
@@ -92,6 +94,29 @@ public class Items {
                         "",
                         "<dark_gray><italic>\"They were never wild. Just waiting.\"</italic>"),
                 2006);
+    }
+
+    public ItemStack explosionRestorer() {
+        return build(EXPLOSION_RESTORER, Material.CLOCK,
+                "<gold><bold>Explosion Restorer</bold></gold>",
+                List.of("<gray>Unmakes the last thunder,",
+                        "<gray>stone by stone.",
+                        "",
+                        "<dark_gray><italic>\"The scene, as it was.\"</italic>"),
+                2007);
+    }
+
+    public ItemStack sceneItem(Scene scene) {
+        Material material = Material.matchMaterial(scene.icon);
+        String name = !scene.itemName.isBlank() ? scene.itemName
+                : !scene.name.isBlank() ? scene.name : "<gold>Scene</gold>";
+        List<String> lore = scene.itemLore.isEmpty()
+                ? List.of("<gray>And... action.")
+                : scene.itemLore;
+        ItemStack stack = TextUtil.item(
+                material == null ? Material.NETHER_STAR : material, name, lore);
+        return finish(stack, SCENE, scene.id, scene.itemModelData,
+                scene.itemGlow, false);
     }
 
     public ItemStack presetItem(Preset preset) {

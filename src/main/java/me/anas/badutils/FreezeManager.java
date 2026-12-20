@@ -38,6 +38,8 @@ public class FreezeManager implements Listener {
         final boolean hadAi;
         final boolean hadGravity;
         final Location location;
+        long expiresAt; // 0 = permanent
+        org.bukkit.scheduler.BukkitTask expiryTask;
 
         FrozenData(Entity entity, boolean hadAi, boolean hadGravity) {
             this.entity = entity;
@@ -47,10 +49,16 @@ public class FreezeManager implements Listener {
         }
     }
 
+    public static final int[] DURATIONS = {0, 5, 10, 30, 60};
+    public static final int[] RADII = {5, 10, 20, 50};
+
     private final BadUtilsPlugin plugin;
     private final Map<UUID, FrozenData> frozen = new HashMap<>();
     private final Map<UUID, Long> recentlyUnfrozen = new HashMap<>();
     private final Map<String, Long> lastToggle = new HashMap<>();
+    // Per-holder settings, cycled in the frozen-list GUI.
+    private final Map<UUID, Integer> durationSetting = new HashMap<>();
+    private final Map<UUID, Integer> radiusSetting = new HashMap<>();
 
     public FreezeManager(BadUtilsPlugin plugin) {
         this.plugin = plugin;
@@ -72,12 +80,51 @@ public class FreezeManager implements Listener {
             TextUtil.actionBar(holder, "<aqua>Unfroze <white>" + displayName(entity) + "</white>.");
             return false;
         }
-        freeze(entity);
-        TextUtil.actionBar(holder, "<aqua>Froze <white>" + displayName(entity) + "</white>.");
+        int seconds = durationFor(holder);
+        freeze(entity, seconds);
+        TextUtil.actionBar(holder, "<aqua>Froze <white>" + displayName(entity) + "</white>"
+                + (seconds > 0 ? " <gray>for <white>" + seconds + "s</white><gray>." : "."));
         return true;
     }
 
+    public int durationFor(Player holder) {
+        return durationSetting.getOrDefault(holder.getUniqueId(),
+                plugin.getConfig().getInt("freeze.default-duration-seconds", 0));
+    }
+
+    public int cycleDuration(Player holder) {
+        int current = durationFor(holder);
+        int index = 0;
+        for (int i = 0; i < DURATIONS.length; i++) {
+            if (DURATIONS[i] == current) index = i;
+        }
+        int next = DURATIONS[(index + 1) % DURATIONS.length];
+        durationSetting.put(holder.getUniqueId(), next);
+        return next;
+    }
+
+    public int radiusFor(Player holder) {
+        return radiusSetting.getOrDefault(holder.getUniqueId(),
+                plugin.getConfig().getInt("freeze.radius", 10));
+    }
+
+    public int cycleRadius(Player holder) {
+        int current = radiusFor(holder);
+        int index = 0;
+        for (int i = 0; i < RADII.length; i++) {
+            if (RADII[i] == current) index = i;
+        }
+        int next = RADII[(index + 1) % RADII.length];
+        radiusSetting.put(holder.getUniqueId(), next);
+        return next;
+    }
+
     public void freeze(Entity entity) {
+        freeze(entity, 0);
+    }
+
+    // seconds <= 0 = permanent. Re-freezing resets the timer.
+    public void freeze(Entity entity, int seconds) {
         boolean hadAi = true;
         boolean hadGravity = entity.hasGravity();
         if (entity instanceof LivingEntity living && !(entity instanceof Player)) {
@@ -86,13 +133,28 @@ public class FreezeManager implements Listener {
             living.setGravity(false);
         }
         entity.setVelocity(new Vector(0, 0, 0));
-        frozen.put(entity.getUniqueId(), new FrozenData(entity, hadAi, hadGravity));
+        FrozenData previous = frozen.get(entity.getUniqueId());
+        if (previous != null && previous.expiryTask != null) {
+            previous.expiryTask.cancel();
+        }
+        FrozenData data = new FrozenData(entity, hadAi, hadGravity);
+        if (seconds > 0) {
+            data.expiresAt = System.currentTimeMillis() + seconds * 1000L;
+            data.expiryTask = Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (frozen.get(entity.getUniqueId()) == data) {
+                    unfreeze(entity);
+                    burst(entity);
+                }
+            }, seconds * 20L);
+        }
+        frozen.put(entity.getUniqueId(), data);
         if (plugin.freezeSound()) {
             entity.getWorld().playSound(entity.getLocation(), "entity.player.hurt_freeze", 1.0f, 1.0f);
         }
         burst(entity);
         if (entity instanceof Player player) {
-            TextUtil.actionBar(player, "<aqua><bold>You have been frozen.</bold></aqua>");
+            TextUtil.actionBar(player, "<aqua><bold>You have been frozen.</bold></aqua>"
+                    + (seconds > 0 ? " <gray>(" + seconds + "s)" : ""));
         }
     }
 
@@ -109,6 +171,9 @@ public class FreezeManager implements Listener {
         if (data == null) {
             return;
         }
+        if (data.expiryTask != null) {
+            data.expiryTask.cancel();
+        }
         restore(data);
         entity.setVelocity(new Vector(0, 0, 0));
         recentlyUnfrozen.put(entity.getUniqueId(), System.currentTimeMillis());
@@ -124,6 +189,49 @@ public class FreezeManager implements Listener {
         for (FrozenData data : new ArrayList<>(frozen.values())) {
             unfreeze(data.entity);
         }
+    }
+
+    // Freeze every living entity (players + mobs, not the holder)
+    // within the holder's radius setting.
+    public int freezeRadius(Player holder) {
+        int radius = radiusFor(holder);
+        int seconds = durationFor(holder);
+        int count = 0;
+        for (Entity entity : holder.getNearbyEntities(radius, radius, radius)) {
+            if (entity instanceof LivingEntity && !entity.equals(holder)) {
+                freeze(entity, seconds);
+                count++;
+            }
+        }
+        TextUtil.actionBar(holder, "<aqua>Froze <white>" + count
+                + "</white> entit" + (count == 1 ? "y" : "ies")
+                + " <gray>within <white>" + radius + "</white> blocks"
+                + (seconds > 0 ? " for <white>" + seconds + "s</white>" : "") + ".");
+        return count;
+    }
+
+    public int freezeEveryoneExcept(Player holder) {
+        int seconds = durationFor(holder);
+        int count = 0;
+        for (Player target : Bukkit.getOnlinePlayers()) {
+            if (!target.equals(holder)) {
+                freeze(target, seconds);
+                count++;
+            }
+        }
+        TextUtil.actionBar(holder, "<aqua>Froze <white>" + count
+                + "</white> player(s) <gray>- everyone except you"
+                + (seconds > 0 ? ", for <white>" + seconds + "s</white>" : "") + ".");
+        return count;
+    }
+
+    // Seconds left on a timed freeze, -1 = permanent / not frozen.
+    public long remainingSeconds(Entity entity) {
+        FrozenData data = frozen.get(entity.getUniqueId());
+        if (data == null || data.expiresAt <= 0) {
+            return -1;
+        }
+        return Math.max(0, (data.expiresAt - System.currentTimeMillis()) / 1000);
     }
 
     public boolean isFrozen(Entity entity) {
@@ -292,11 +400,23 @@ public class FreezeManager implements Listener {
 
     @EventHandler
     public void onDeath(EntityDeathEvent event) {
-        frozen.remove(event.getEntity().getUniqueId());
+        FrozenData data = frozen.remove(event.getEntity().getUniqueId());
+        if (data != null && data.expiryTask != null) {
+            data.expiryTask.cancel();
+        }
+        recentlyUnfrozen.remove(event.getEntity().getUniqueId());
     }
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
-        frozen.remove(event.getPlayer().getUniqueId());
+        UUID id = event.getPlayer().getUniqueId();
+        FrozenData data = frozen.remove(id);
+        if (data != null && data.expiryTask != null) {
+            data.expiryTask.cancel();
+        }
+        recentlyUnfrozen.remove(id);
+        durationSetting.remove(id);
+        radiusSetting.remove(id);
+        lastToggle.keySet().removeIf(key -> key.startsWith(id + ":"));
     }
 }

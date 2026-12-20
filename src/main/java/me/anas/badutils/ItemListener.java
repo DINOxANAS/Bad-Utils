@@ -13,6 +13,7 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.RayTraceResult;
@@ -160,6 +161,12 @@ public class ItemListener implements Listener {
     }
 
     @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        lastUse.remove(event.getPlayer().getUniqueId());
+        chunkCooldown.remove(event.getPlayer().getUniqueId());
+    }
+
+    @EventHandler
     public void onPlace(BlockPlaceEvent event) {
         // Preset items can look like placeable blocks (TNT, beacon, ...).
         if (plugin.items().typeOf(event.getItemInHand()) != null) {
@@ -254,6 +261,30 @@ public class ItemListener implements Listener {
                     }
                 }
             }
+            case Items.EXPLOSION_RESTORER -> {
+                if (!plugin.canAction(player, "badutils.action.explosion.undo")) {
+                    TextUtil.actionBar(player,
+                            "<red>You don't have permission to undo explosions.");
+                } else if (player.isSneaking()) {
+                    plugin.gui().openExplosionUndoHistory(player);
+                } else {
+                    plugin.explosionUndo().restoreLatest(player);
+                }
+            }
+            case Items.SCENE -> {
+                Scene scene = plugin.scenes().get(plugin.items().presetIdOf(held));
+                if (scene == null) {
+                    TextUtil.actionBar(player, "<red>That scene was deleted.");
+                } else if (!plugin.canAction(player, "badutils.action.scene.run")) {
+                    TextUtil.actionBar(player,
+                            "<red>You don't have permission to run scenes.");
+                } else if (player.isSneaking()) {
+                    plugin.gui().openScenePicker(player, scene);
+                } else {
+                    plugin.scenes().run(player, scene,
+                            new ArrayList<>(Bukkit.getOnlinePlayers()));
+                }
+            }
             case Items.DIRECTOR_REMOTE -> plugin.gui().openPresetList(player, 0);
             case Items.PRESET -> {
                 Preset preset = plugin.presets().get(plugin.items().presetIdOf(held));
@@ -282,6 +313,10 @@ public class ItemListener implements Listener {
             ExplosionPreset preset = plugin.explosions()
                     .get(plugin.items().presetIdOf(held));
             return preset == null || plugin.canUseExplosion(player, preset);
+        }
+        if (Items.SCENE.equals(type)) {
+            Scene scene = plugin.scenes().get(plugin.items().presetIdOf(held));
+            return scene == null || plugin.canUseScene(player, scene);
         }
         return plugin.canUseItem(player, type);
     }

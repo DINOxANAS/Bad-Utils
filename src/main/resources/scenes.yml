@@ -1,0 +1,12 @@
+# BAD Utils scenes - chains of director presets with delays.
+# Edit these in-game: Director Remote -> Scenes -> shift+left-click.
+# Each step runs its preset after delay-seconds (delays add up).
+scenes:
+  boss-intro:
+    name: "<dark_red><bold>Boss Intro</bold></dark_red>"
+    icon: WITHER_SKELETON_SKULL
+    steps:
+      - preset: dramatic-pause
+        delay-seconds: 0
+      - preset: boss-fight
+        delay-seconds: 3
